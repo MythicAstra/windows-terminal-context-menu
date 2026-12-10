@@ -5,7 +5,7 @@
 The script provided by this repository can generate `Terminal here` right-click menus in File Explorer for Windows Terminal.
 
 - Licensed under [the MIT Licence](LICENSE).
-- Adapted from [lextm/windowsterminal-shell](https://github.com/lextm/windowsterminal-shell).
+- Modified from [lextm/windowsterminal-shell](https://github.com/lextm/windowsterminal-shell).
 
 ## How to use
 
@@ -21,13 +21,13 @@ Clone this repository and extract it, then open PowerShell and run `generate.ps1
 
 `generate.ps1` supports the following parameters:
 
-`-Layout` : Indicates the menus layout
+`-Layout` : The layout
 
 - `Compact`: Items in nested menus (default)
 - `Flat`: Items in the top menu
 - `Minimal`: Minimal layout (run Terminal with the default profile)
 
-`-Extended`: Whether are extended menus (shows only when holding down the `Shift` key)
+`-Extended`: Whether the items are extended (show only when holding down the `Shift` key)
 
 - `No`: No (default)
 - `Yes`: Yes
@@ -62,13 +62,13 @@ To remove the menus, please run `remove.ps1`.
 
 `generate.ps1` 支持以下参数：
 
-`-Layout`：菜单布局
+`-Layout`：布局
 
 - `Compact`：条目在二级菜单（默认）
 - `Flat`：条目在一级菜单
 - `Minimal`：迷你布局（以默认配置运行终端）
 
-`-Extended`：是否为扩展菜单（仅在按住 `Shift` 键时显示）
+`-Extended`：是否为扩展条目（仅在按住 `Shift` 键时显示）
 
 - `No`：否（默认）
 - `Yes`：是

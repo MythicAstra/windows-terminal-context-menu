@@ -68,7 +68,7 @@ If WScript.Arguments.Count > 1 Then
         shell.ShellExecute "wt", "-p " & profile & " -d """ & dir & """", "", "RunAs", 1
     End If
 End If
-'@ > "$Storage\launch.vbs"
+'@ > "$DataDir\launch.vbs"
     } else {
         Write-Output @'
 If WScript.Arguments.Count > 0 Then
@@ -80,7 +80,7 @@ If WScript.Arguments.Count > 0 Then
         shell.ShellExecute "wt", " -d """ & dir & """", "", "RunAs", 1
     End If
 End If
-'@ > "$Storage\launch.vbs"
+'@ > "$DataDir\launch.vbs"
     }
 }
 
@@ -100,7 +100,7 @@ function GetTerminalSettings() {
 }
 
 function ExtractTerminalIcon() {
-    $iconFile = "$Storage\terminal.ico"
+    $iconFile = "$DataDir\terminal.ico"
     $tempPng = "$env:TEMP\temp.png"
     [Drawing.Icon]::ExtractAssociatedIcon("$InstallDir\WindowsTerminal.exe").ToBitmap().Save($tempPng)
     ConvertToIcon $tempPng $iconFile
@@ -187,27 +187,37 @@ function GetProfileIcon([Parameter(Mandatory)]$wtProfile) {
         if ($wtProfile.source -eq 'Windows.Terminal.Wsl') {
             $iconFile = "$InstallDir\ProfileIcons\{9acb9455-ca41-5af7-950f-6bca1bc9722f}.scale-200.png"
         } elseif ($wtProfile.source -eq 'Git') {
-            $gitIcon = Convert-Path ((Get-Command git).Path + '\..\..\mingw64\share\git\git-for-windows.ico')
+            $gitIcon = (Get-Command git).Path + '\..\..\ucrt64\share\git\git-for-windows.ico'
             if (-not (Test-Path $gitIcon)) {
-                $gitIcon = Convert-Path ((Get-Command git).Path + '\..\..\mingw32\share\git\git-for-windows.ico')
+                $gitIcon = (Get-Command git).Path + '\..\..\mingw64\share\git\git-for-windows.ico'
             }
-            $iconFile = $gitIcon
+            if (-not (Test-Path $gitIcon)) {
+                $gitIcon = (Get-Command git).Path + '\..\..\mingw32\share\git\git-for-windows.ico'
+            }
+            if (-not (Test-Path $gitIcon)) {
+                $gitIcon = (Get-Command git).Path + '\..\git-bash.exe'
+            }
+            if (Test-Path $gitIcon) {
+                $iconFile = Convert-Path $gitIcon
+            } else {
+                $iconFile = $null
+            }
         } else {
             $iconFile = "$InstallDir\ProfileIcons\$guid.scale-200.png"
         }
     }
 
-    if (Test-Path $iconFile) {
+    if ($null -ne $iconFile -and (Test-Path $iconFile)) {
         if ($iconFile -match '\.ico$') {
             return $iconFile
         } elseif ($iconFile -match '\.png$') {
-            $iconCopy = "$Storage\icon-$guid.ico"
+            $iconCopy = "$DataDir\icon-$guid.ico"
             ConvertToIcon $iconFile $iconCopy
             return $iconCopy
         } elseif ($iconFile -match '\.exe$') {
             $tempPng = "$env:TEMP\temp.png"
             [Drawing.Icon]::ExtractAssociatedIcon($iconFile).ToBitmap().Save($tempPng)
-            $iconCopy = "$Storage\icon-$guid.ico"
+            $iconCopy = "$DataDir\icon-$guid.ico"
             ConvertToIcon $tempPng $iconCopy
             Remove-Item $tempPng
             return $iconCopy
@@ -249,7 +259,7 @@ function AddMenuItemForProfile([Parameter(Mandatory)]$wtProfile, [Parameter(Mand
     } elseif ($Layout -eq 'Flat') {
         $key = "Registry::HKEY_CURRENT_USER\SOFTWARE\Classes\Directory\shell\WindowsTerminalContextMenu-$order"
     }
-    $command = "wscript `"$Storage\launch.vbs`" `"%V\.`" $guid"
+    $command = "wscript `"$DataDir\launch.vbs`" `"%V\.`" $guid"
 
     New-Item -Path $key -Force | Out-Null
     if ($Layout -eq 'Flat') {
@@ -278,11 +288,11 @@ function AddMenuItemForProfile([Parameter(Mandatory)]$wtProfile, [Parameter(Mand
         } elseif ($Layout -eq 'Flat') {
             $key = "Registry::HKEY_CURRENT_USER\SOFTWARE\Classes\Directory\shell\WindowsTerminalContextMenu-Elevated-$order"
         }
-        $command = "wscript `"$Storage\launch.vbs`" `"%V\.`" $guid -elevated"
+        $command = "wscript `"$DataDir\launch.vbs`" `"%V\.`" $guid -elevated"
 
         New-Item -Path $key -Force | Out-Null
         if ($Layout -eq 'Flat') {
-            New-ItemProperty -Path $key -Name '(Default)' -PropertyType String -Value ("$display" + $Translations['admin-sign']) | Out-Null
+            New-ItemProperty -Path $key -Name '(Default)' -PropertyType String -Value ("$display" + $Translations['admin-postfix']) | Out-Null
         } else {
             New-ItemProperty -Path $key -Name 'MUIVerb' -PropertyType String -Value $display | Out-Null
         }
@@ -317,7 +327,7 @@ function AddMenu([Parameter(Mandatory)][string]$key, [Parameter(Mandatory)][int]
             New-ItemProperty -Path $key -Name 'ExtendedSubCommandsKey' -PropertyType String -Value 'WindowsTerminalContextMenu' | Out-Null
         } elseif ($Layout -eq 'Minimal') {
             New-Item -Path "$key\command" | Out-Null
-            New-ItemProperty -Path "$key\command" -Name '(Default)' -PropertyType String -Value "wscript `"$Storage\launch.vbs`" `"%V\.`"" | Out-Null
+            New-ItemProperty -Path "$key\command" -Name '(Default)' -PropertyType String -Value "wscript `"$DataDir\launch.vbs`" `"%V\.`"" | Out-Null
         }
     } else {
         New-ItemProperty -Path $key -Name 'MUIVerb' -PropertyType String -Value ($Translations['admin']) | Out-Null
@@ -329,7 +339,7 @@ function AddMenu([Parameter(Mandatory)][string]$key, [Parameter(Mandatory)][int]
             New-ItemProperty -Path $key -Name 'ExtendedSubCommandsKey' -PropertyType String -Value 'WindowsTerminalContextMenu-Elevated' | Out-Null
         } elseif ($Layout -eq 'Minimal') {
             New-Item -Path "$key\command" | Out-Null
-            New-ItemProperty -Path "$key\command" -Name '(Default)' -PropertyType String -Value "wscript `"$Storage\launch.vbs`" `"%V\.`" -elevated" | Out-Null
+            New-ItemProperty -Path "$key\command" -Name '(Default)' -PropertyType String -Value "wscript `"$DataDir\launch.vbs`" `"%V\.`" -elevated" | Out-Null
         }
     }
 }
@@ -357,23 +367,19 @@ function CreateMenus() {
     }
 }
 
-$Storage = "$env:LocalAppData\WindowsTerminalContextMenu"
-if (Test-Path "$Storage\layout") {
-    Write-Error 'The context menus already exists'
+$DataDir = "$env:LocalAppData\WindowsTerminalContextMenu"
+if (Test-Path "$DataDir\layout") {
+    Write-Error 'The context menus already exist (run remove.ps1 first if you want to regenerate)'
     exit 1
 }
-if (-not (Test-Path $Storage)) {
-    New-Item -Path $Storage -ItemType Directory | Out-Null
+if (-not (Test-Path $DataDir)) {
+    New-Item -Path $DataDir -ItemType Directory | Out-Null
 }
 
 $Edition, $InstallDir = GetInstallationInfo
 $Settings = GetTerminalSettings
 $Translations = GetTranslations
 $TerminalIcon = ExtractTerminalIcon
-Write-Output $Layout > "$Storage\layout"
+Write-Output $Layout > "$DataDir\layout"
 GenerateLaunchScript
 CreateMenus
-
-Write-Host 'Done'
-
-exit 0

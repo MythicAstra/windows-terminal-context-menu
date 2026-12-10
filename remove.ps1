@@ -1,7 +1,7 @@
-$Storage = "$env:LocalAppData\WindowsTerminalContextMenu"
+$DataDir = "$env:LocalAppData\WindowsTerminalContextMenu"
 
-if (Test-Path $Storage) {
-    $Layout = Get-Content "$Storage\layout"
+if (Test-Path $DataDir) {
+    $Layout = Get-Content "$DataDir\layout"
 
     if ($Layout -eq 'Flat') {
         Remove-Item -Force -Recurse -ErrorAction Ignore 'Registry::HKEY_CURRENT_USER\SOFTWARE\Classes\Directory\shell\WindowsTerminalContextMenu-*'
@@ -24,11 +24,8 @@ if (Test-Path $Storage) {
         Remove-Item -Force -Recurse -ErrorAction Ignore 'Registry::HKEY_CURRENT_USER\SOFTWARE\Classes\LibraryFolder\Background\shell\WindowsTerminalContextMenu-Elevated'
     }
 
-    Remove-Item -Force -Recurse $Storage
-
-    Write-Host 'Done'
+    Remove-Item -Force -Recurse $DataDir
 } else {
-    Write-Host 'Nothing to remove'
+    Write-Error 'Nothing to remove'
+    exit 1
 }
-
-exit 0
